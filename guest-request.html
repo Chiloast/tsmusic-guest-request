@@ -2320,6 +2320,10 @@
               <button id="playlistFavBtn" type="button" class="rec-refresh-btn" style="display:none;" title="收藏这个歌单到本机">
                 <span>☆ 收藏歌单</span>
               </button>
+              <button id="localUploadBtn" type="button" class="rec-refresh-btn" style="display:none;" title="上传本地音频到机器人播放">
+                <span>＋ 自定义音频</span>
+              </button>
+              <input id="localUploadInput" type="file" accept="audio/*,video/mp4,video/quicktime,.mp3,.flac,.wav,.m4a,.aac,.ogg,.opus,.wma,.ape,.aiff" multiple style="display:none;">
             </span>
             <span class="results-tip">点 + 加队尾 · 长按或右键插播下一首</span>
           </div>
@@ -2518,6 +2522,8 @@
         resultsHead: document.getElementById("resultsHead"),
         resultsSummary: document.getElementById("resultsSummary"),
         recRefreshBtn: document.getElementById("recRefreshBtn"),
+        localUploadBtn: document.getElementById("localUploadBtn"),
+        localUploadInput: document.getElementById("localUploadInput"),
         playlistAllBtn: document.getElementById("playlistAllBtn"),
         playlistFavBtn: document.getElementById("playlistFavBtn"),
         stateBox: document.getElementById("stateBox"),
@@ -4528,6 +4534,7 @@
           el.resultsHead.style.display = "flex";
           el.resultsSummary.textContent = "为你推荐";
           if (el.recRefreshBtn) el.recRefreshBtn.style.display = "inline-flex";
+          if (el.localUploadBtn) el.localUploadBtn.style.display = "none";
           el.loadMoreBtn.style.display = "none";
           renderSongCards(songs, true);
         };
@@ -4573,6 +4580,42 @@
         }
       }
 
+      async function handleLocalUpload(files) {
+        if (!files || !files.length) return;
+        if (!state.botId) { const ok = await fetchBotAndQueue(false); if (!ok || !state.botId) { showToast("上传失败：尚未获取到可用机器人", "error"); return; } }
+        let done = 0;
+        for (const file of files) {
+          try {
+            showToast("正在上传《" + file.name + "》…", "info");
+            const res = await fetch("/api/music/local/upload", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "Content-Type": file.type || "application/octet-stream", "x-filename": encodeURIComponent(file.name) },
+              body: file
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.song) throw new Error(data.error || ("上传失败 " + res.status));
+            const song = data.song;
+            const favs = loadFavorites();
+            if (!favs.some((it) => it.favType !== "playlist" && songKey(it) === songKey(song))) {
+              favs.unshift(Object.assign({}, song, { favAt: Date.now() }));
+              saveFavorites(favs);
+            }
+            const guestName = getGuestName();
+            const songToAdd = guestName ? Object.assign({}, song, { name: (song.name || file.name) + "【" + guestName + "】" }) : song;
+            await apiFetch("/api/player/" + encodeURIComponent(state.botId) + "/add-song", { method: "POST", json: { song: songToAdd } });
+            done++;
+          } catch (err) {
+            showToast("《" + file.name + "》" + err.message, "error");
+          }
+        }
+        if (done) {
+          await fetchBotAndQueue(true);
+          showToast("✓ 已上传并加入队列 " + done + " 首", "success");
+          if (state.activePlatform === "favorites") renderFavoritesView(false);
+        }
+      }
+
       function renderFavoritesView(animate) {
         const kw = el.searchInput.value.trim().toLowerCase();
         const allFavs = loadFavorites();
@@ -4582,7 +4625,12 @@
 
         el.loadMoreBtn.style.display = "none";
         if (list.length === 0) {
-          el.resultsHead.style.display = "none";
+          el.resultsHead.style.display = "flex";
+          el.resultsSummary.textContent = "我的收藏";
+          if (el.recRefreshBtn) el.recRefreshBtn.style.display = "none";
+          if (el.playlistAllBtn) el.playlistAllBtn.style.display = "none";
+          if (el.playlistFavBtn) el.playlistFavBtn.style.display = "none";
+          if (el.localUploadBtn) el.localUploadBtn.style.display = "inline-flex";
           el.songList.innerHTML = "";
           el.stateBox.style.display = "block";
           el.stateBox.textContent = allFavs.length === 0
@@ -4597,6 +4645,7 @@
         if (el.recRefreshBtn) el.recRefreshBtn.style.display = "none";
         if (el.playlistAllBtn) el.playlistAllBtn.style.display = "none";
         if (el.playlistFavBtn) el.playlistFavBtn.style.display = "none";
+        if (el.localUploadBtn) el.localUploadBtn.style.display = "inline-flex";
         const favPlaylists = list.filter((it) => it.favType === "playlist");
         const favSongs = list.filter((it) => it.favType !== "playlist");
         state.searchPlaylists = favPlaylists;
@@ -5515,6 +5564,14 @@
         }
         if (el.playlistFavBtn) {
           el.playlistFavBtn.addEventListener("click", () => { toggleFavPlaylist(state._playlistMeta); refreshPlaylistFavBtn(); });
+        }
+        if (el.localUploadBtn && el.localUploadInput) {
+          el.localUploadBtn.addEventListener("click", () => el.localUploadInput.click());
+          el.localUploadInput.addEventListener("change", () => {
+            const files = Array.from(el.localUploadInput.files || []);
+            el.localUploadInput.value = "";
+            handleLocalUpload(files);
+          });
         }
 
         if (el.recRefreshBtn) {
