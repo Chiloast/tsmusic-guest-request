@@ -1623,6 +1623,23 @@
       font-weight: 600;
     }
 
+    .queue-move-btn {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 0;
+      color: rgba(255,255,255,0.75);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 0;
+    }
+    .queue-move-btn:active { background: rgba(255,255,255,0.14); }
+
     .queue-del {
       flex: none;
       height: 24px;
@@ -3483,6 +3500,10 @@
               : ('<button type="button" class="queue-del' + (isConfirming ? " confirming" : "") + '" data-del-idx="' + idx + '" title="从队列删除" aria-label="删除">' +
                   (isConfirming ? "确认删?" : "×") +
                 "</button>"));
+          const moveHtml = (!state.batchMode && canDrag)
+            ? ((idx > curIdx + 1 ? '<button type="button" class="queue-move-btn" data-top-idx="' + idx + '" title="置顶（下一首播）" aria-label="置顶">⤒</button>' : "") +
+               (idx < queue.length - 1 ? '<button type="button" class="queue-move-btn" data-bottom-idx="' + idx + '" title="置底" aria-label="置底">⤓</button>' : ""))
+            : "";
           const checkHtml = (state.batchMode && !isCurrent)
             ? ('<button type="button" class="queue-check' + (batchChecked ? " checked" : "") + '" data-batch-idx="' + idx + '" aria-label="选中">' + (batchChecked ? "✓" : "") + "</button>")
             : "";
@@ -3499,6 +3520,7 @@
                 '<div class="queue-song-sub">' + escapeHtml(subParts.join(" · ")) + "</div>" +
               "</div>" +
               tagHtml +
+              moveHtml +
               delHtml +
             "</div>"
           );
@@ -3510,6 +3532,19 @@
           btn.addEventListener("click", (e) => {
             e.stopPropagation();
             onQueueDeleteClick(Number(btn.dataset.delIdx));
+          });
+        });
+
+        el.queueList.querySelectorAll("[data-top-idx]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            reorderQueue(Number(btn.dataset.topIdx), curIdx + 1, curIdx);
+          });
+        });
+        el.queueList.querySelectorAll("[data-bottom-idx]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            reorderQueue(Number(btn.dataset.bottomIdx), (state.queue || []).length - 1, curIdx);
           });
         });
 
