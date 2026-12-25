@@ -2122,7 +2122,22 @@
       }
 
       .queue-list {
-        max-height: 280px;
+        max-height: 50dvh;
+      }
+
+      /* 手机：队列固定在屏幕最底下，展开向上弹 */
+      .queue-card {
+        position: fixed;
+        left: 10px;
+        right: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        z-index: 60;
+        margin-top: 0;
+        box-shadow: 0 10px 36px rgba(0, 0, 0, 0.55);
+      }
+
+      .page-shell {
+        padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
       }
 
       /* 窄屏右侧贴边时，音量百分比气泡改显示在弧线内侧避免出屏 */
