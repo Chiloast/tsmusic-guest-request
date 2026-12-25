@@ -1624,20 +1624,20 @@
     }
 
     .queue-move-btn {
-      flex-shrink: 0;
-      width: 26px;
-      height: 26px;
+      flex: none;
+      height: 24px;
+      min-width: 24px;
+      padding: 0 5px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       background: transparent;
-      border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 0;
-      color: rgba(255,255,255,0.75);
-      font-size: 13px;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 4px;
+      color: rgba(255,255,255,0.9);
       cursor: pointer;
-      padding: 0;
     }
+    .queue-move-btn svg { width: 14px; height: 14px; display: block; }
     .queue-move-btn:active { background: rgba(255,255,255,0.14); }
 
     .queue-del {
@@ -3501,8 +3501,8 @@
                   (isConfirming ? "确认删?" : "×") +
                 "</button>"));
           const moveHtml = (!state.batchMode && canDrag)
-            ? ((idx > curIdx + 1 ? '<button type="button" class="queue-move-btn" data-top-idx="' + idx + '" title="置顶（下一首播）" aria-label="置顶">⤒</button>' : "") +
-               (idx < queue.length - 1 ? '<button type="button" class="queue-move-btn" data-bottom-idx="' + idx + '" title="置底" aria-label="置底">⤓</button>' : ""))
+            ? ((idx > curIdx + 1 ? '<button type="button" class="queue-move-btn" data-top-idx="' + idx + '" title="置顶（下一首播）" aria-label="置顶"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14"/><path d="M12 20V9"/><path d="M6 14l6-6 6 6"/></svg></button>' : "") +
+               (idx < queue.length - 1 ? '<button type="button" class="queue-move-btn" data-bottom-idx="' + idx + '" title="置底" aria-label="置底"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19h14"/><path d="M12 4v11"/><path d="M6 10l6 6 6-6"/></svg></button>' : ""))
             : "";
           const checkHtml = (state.batchMode && !isCurrent)
             ? ('<button type="button" class="queue-check' + (batchChecked ? " checked" : "") + '" data-batch-idx="' + idx + '" aria-label="选中">' + (batchChecked ? "✓" : "") + "</button>")
