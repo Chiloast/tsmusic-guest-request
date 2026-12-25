@@ -65,6 +65,8 @@
     body.vol-dragging * {
       cursor: default !important;
       user-select: none !important;
+      touch-action: none !important;
+      overscroll-behavior: none !important;
     }
 
 
@@ -495,7 +497,7 @@
     .volume-arc-hit {
       fill: none;
       stroke: transparent;
-      stroke-width: 34;
+      stroke-width: 52;
       stroke-linecap: round;
       pointer-events: stroke;
       cursor: pointer;
@@ -4400,8 +4402,11 @@
           });
         };
 
+        const blockTouchScroll = (e) => { if (state.volDragging) e.preventDefault(); };
+
         const endVolDrag = () => {
           if (!state.volDragging) return;
+          window.removeEventListener("touchmove", blockTouchScroll, { passive: false });
           window.removeEventListener("pointermove", onVolMove);
           window.removeEventListener("pointerup", endVolDrag);
           window.removeEventListener("pointercancel", endVolDrag);
@@ -4430,6 +4435,7 @@
           try { el.volumeRail.focus({ preventScroll: true }); } catch (_) {}
           try { (e.target && e.target.setPointerCapture ? e.target : el.volumeRail).setPointerCapture(e.pointerId); } catch (_) {}
 
+          window.addEventListener("touchmove", blockTouchScroll, { passive: false });
           window.addEventListener("pointermove", onVolMove);
           window.addEventListener("pointerup", endVolDrag);
           window.addEventListener("pointercancel", endVolDrag);
